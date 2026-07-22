@@ -5,6 +5,8 @@ import SearchBar from "./components/SearchBar";
 import CourseList from "./components/CourseList";
 import { getCourses } from "./services/courseService";
 import { useLocalStorage } from "./hooks/useLocalStorage";
+import TeacherFilter from "./components/TeacherFilter";
+
 
 function App() {
   const [courses, setCourses] = useState([]);
@@ -12,6 +14,7 @@ function App() {
   const [favorites, setFavorites] = useLocalStorage("favoriteCourses", []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedTeacher, setSelectedTeacher] = useState("");
 
   const loadCourses = async () => {
     try {
@@ -30,12 +33,17 @@ function App() {
     loadCourses();
   }, []);
 
-  const filteredCourses = useMemo(() => {
+const filteredCourses = useMemo(() => {
     const normalizedSearch = searchTerm.toLowerCase().trim();
-    return courses.filter((course) =>
-      course.title.toLowerCase().includes(normalizedSearch)
-    );
-  }, [courses, searchTerm]);
+    return courses.filter((course) => {
+      
+      const matchesSearch = course.title.toLowerCase().includes(normalizedSearch);
+      
+      const matchesTeacher = selectedTeacher === "" || course.teacherId.toString() === selectedTeacher.toString();
+      
+      return matchesSearch && matchesTeacher;
+    });
+  }, [courses, searchTerm, selectedTeacher]); 
 
   const handleToggleFavorite = (course) => {
     const exists = favorites.some((fav) => fav.id === course.id);
@@ -56,6 +64,12 @@ function App() {
       </section>
 
       <SearchBar searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+
+      <TeacherFilter 
+        selectedTeacher={selectedTeacher} 
+        onTeacherChange={setSelectedTeacher} 
+        courses={courses} 
+      />
 
       {loading && <p className="message">Cargando cursos...</p>}
 
